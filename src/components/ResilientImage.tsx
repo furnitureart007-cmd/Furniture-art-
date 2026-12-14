@@ -11,7 +11,12 @@ interface ResilientImageProps {
 export function ResilientImage({ src, alt, className = '', eager = false }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
 
-  if (!src || failed) {
+  const resolvedSrc =
+    src && (src.startsWith('/src/assets/') || src.startsWith('/assets/'))
+      ? `${import.meta.env.BASE_URL}${src.slice(1)}`
+      : src;
+
+  if (!resolvedSrc || failed) {
     return (
       <div
         role="img"
@@ -28,7 +33,8 @@ export function ResilientImage({ src, alt, className = '', eager = false }: Resi
 
   return (
     <img
-      src={src}
+      key={resolvedSrc}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       loading={eager ? 'eager' : 'lazy'}
