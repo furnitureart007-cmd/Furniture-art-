@@ -110,6 +110,8 @@ interface StoreContextValue {
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshAuthUser: () => Promise<boolean>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
@@ -428,25 +430,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(auth, googleProvider);
       notify('Welcome to Furniture Art.', 'success');
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unable to sign in with Google.';
+      const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
+      let msg = error instanceof Error ? error.message : 'Unable to sign in with Google.';
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        msg = 'This website domain is not yet authorized in Firebase Console (Authentication → Settings → Authorized domains).';
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        msg = 'Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.';
+      } else if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        msg = 'Google Sign-In window was closed before completing login.';
+      }
       notify(msg, 'error');
-      throw error;
+      throw new Error(msg);
     }
   }, [notify]);
 
   const loginWithEmail = useCallback(
     async (email: string, password: string) => {
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, email.trim(), password);
         notify('Signed in successfully.', 'success');
       } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Login failed.';
-        if (msg.includes('operation-not-allowed')) {
-          notify('Email/Password sign-in is not yet enabled in Firebase Console. Please use Google Sign-In or enable Email/Password provider in Firebase Authentication.', 'error');
-        } else {
-          notify(msg, 'error');
+        const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
+        let msg = error instanceof Error ? error.message : 'Login failed.';
+        if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+          msg = 'Email/Password sign-in is not enabled in Firebase Console yet. Please use "Continue with Google" instead.';
+        } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          msg = 'Incorrect email or password. Please check and try again.';
         }
-        throw error;
+        notify(msg, 'error');
+        throw new Error(msg);
       }
     },
     [notify],
@@ -455,32 +467,79 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const registerWithEmail = useCallback(
     async (name: string, email: string, password: string) => {
       try {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(cred.user, { displayName: name });
+        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await updateProfile(cred.user, { displayName: name.trim() || 'Valued Client' });
         await sendEmailVerification(cred.user);
-        notify('Account created! Please check your inbox to verify your email before placing orders.', 'success');
+        notify('Account created! Please check your inbox to verify your email before saving your profile or placing orders.', 'success');
       } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Registration failed.';
-        if (msg.includes('operation-not-allowed')) {
-          notify('Email/Password registration is not yet enabled in Firebase Console. Please use Google Sign-In for instant access.', 'error');
-        } else {
-          notify(msg, 'error');
+        const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
+        let msg = error instanceof Error ? error.message : 'Registration failed.';
+        if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+          msg = 'Email/Password sign-up is not enabled in Firebase Console yet. Please click "Continue with Google" above to create your profile instantly.';
+        } else if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use')) {
+          msg = 'An account with this email already exists. Please switch to Sign In.';
+        } else if (code === 'auth/weak-password' || msg.includes('weak-password')) {
+          msg = 'Please choose a password with at least 6 characters.';
+        } else if (code === 'auth/invalid-email' || msg.includes('invalid-email')) {
+          msg = 'Please enter a valid email address.';
         }
-        throw error;
+        notify(msg, 'error');
+        throw new Error(msg);
       }
     },
     [notify],
   );
 
+  const resendVerificationEmail = useCallback(async () => {
+    if (!auth.currentUser) throw new Error('Please sign in first.');
+    try {
+      await sendEmailVerification(auth.currentUser);
+      notify('Verification email sent! Please check your inbox and spam folder.', 'success');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Unable to send verification email right now.';
+      notify(msg, 'error');
+      throw new Error(msg);
+    }
+  }, [notify]);
+
+  const refreshAuthUser = useCallback(async (): Promise<boolean> => {
+    if (!auth.currentUser) return false;
+    await auth.currentUser.reload();
+    const refreshed = auth.currentUser;
+    if (refreshed.emailVerified) {
+      const userRef = doc(db, 'users', refreshed.uid);
+      const userSnap = await getDoc(userRef);
+      if (!userSnap.exists()) {
+        const newProfile: UserProfile = {
+          uid: refreshed.uid,
+          displayName: (refreshed.displayName || refreshed.email?.split('@')[0] || 'Valued Client').slice(0, 100),
+          email: (refreshed.email || '').slice(0, 160),
+          wishlist: localWishlist.slice(0, 50),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        await setDoc(userRef, newProfile);
+        setUserProfile(newProfile);
+      } else {
+        setUserProfile(userSnap.data() as UserProfile);
+      }
+      setUser({ ...refreshed } as User);
+      notify('Email verified! Your profile is now active.', 'success');
+      return true;
+    }
+    notify('Email is not verified yet. Please click the link in your inbox first.', 'info');
+    return false;
+  }, [localWishlist, notify]);
+
   const resetPassword = useCallback(
     async (email: string) => {
       try {
-        await sendPasswordResetEmail(auth, email);
+        await sendPasswordResetEmail(auth, email.trim());
         notify('Password reset email dispatched.', 'success');
       } catch (error) {
         const msg = error instanceof Error ? error.message : 'Could not send reset email.';
         notify(msg, 'error');
-        throw error;
+        throw new Error(msg);
       }
     },
     [notify],
@@ -497,17 +556,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateUserProfile = useCallback(
     async (data: Partial<UserProfile>) => {
       if (!user) throw new Error('Authentication required.');
+      if (!user.emailVerified) {
+        throw new Error('Please verify your email link in your inbox first, then click "I Verified — Refresh" to save your profile.');
+      }
       const path = `users/${user.uid}`;
       try {
+        const safeName = (
+          data.displayName ??
+          userProfile?.displayName ??
+          user.displayName ??
+          'Valued Client'
+        )
+          .trim()
+          .slice(0, 100) || 'Valued Client';
+        const safeEmail = (userProfile?.email || user.email || '').trim().slice(0, 160);
         const payload = {
           uid: user.uid,
-          displayName: data.displayName ?? userProfile?.displayName ?? user.displayName ?? 'Valued Client',
-          email: userProfile?.email ?? user.email ?? '',
-          phone: data.phone ?? userProfile?.phone ?? '',
-          defaultCity: data.defaultCity ?? userProfile?.defaultCity ?? '',
-          defaultAddress: data.defaultAddress ?? userProfile?.defaultAddress ?? '',
-          defaultPostalCode: data.defaultPostalCode ?? userProfile?.defaultPostalCode ?? '',
-          wishlist: userProfile?.wishlist ?? localWishlist,
+          displayName: safeName,
+          email: safeEmail,
+          phone: (data.phone ?? userProfile?.phone ?? '').trim().slice(0, 40),
+          defaultCity: (data.defaultCity ?? userProfile?.defaultCity ?? '').trim().slice(0, 80),
+          defaultAddress: (data.defaultAddress ?? userProfile?.defaultAddress ?? '').trim().slice(0, 300),
+          defaultPostalCode: (data.defaultPostalCode ?? userProfile?.defaultPostalCode ?? '').trim().slice(0, 20),
+          wishlist: (userProfile?.wishlist ?? localWishlist).slice(0, 50),
           createdAt: userProfile?.createdAt ?? serverTimestamp(),
           updatedAt: serverTimestamp(),
         };
@@ -537,6 +608,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addSavedAddress = useCallback(
     async (addr: Omit<SavedAddress, 'id' | 'userId' | 'createdAt'>) => {
       if (!user) throw new Error('Sign in to save delivery addresses.');
+      if (!user.emailVerified) {
+        throw new Error('Please verify your email link in your inbox first before saving a delivery address.');
+      }
       const id = `addr-${Date.now()}`;
       const path = `users/${user.uid}/addresses/${id}`;
       try {
@@ -546,8 +620,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!userSnap.exists()) {
           await setDoc(userRef, {
             uid: user.uid,
-            displayName: user.displayName || 'Valued Client',
-            email: user.email || '',
+            displayName: (user.displayName || 'Valued Client').trim().slice(0, 100),
+            email: (user.email || '').trim().slice(0, 160),
             wishlist: localWishlist.slice(0, 50),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -556,6 +630,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
         const record: SavedAddress = {
           ...addr,
+          label: addr.label.trim().slice(0, 40),
+          recipientName: addr.recipientName.trim().slice(0, 100),
+          phone: addr.phone.trim().slice(0, 40),
+          addressLine: addr.addressLine.trim().slice(0, 300),
+          city: addr.city.trim().slice(0, 80),
+          postalCode: addr.postalCode.trim().slice(0, 20),
           id,
           userId: user.uid,
           createdAt: serverTimestamp(),
@@ -1160,6 +1240,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
+    resendVerificationEmail,
+    refreshAuthUser,
     resetPassword,
     logout,
     updateUserProfile,

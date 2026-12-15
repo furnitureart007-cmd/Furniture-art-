@@ -7,6 +7,17 @@ import { OrderLineItem, OrderStatus } from '../types/furniture';
 
 const ORDER_STEPS: OrderStatus[] = ['pending', 'confirmed', 'crafting', 'shipped', 'delivered'];
 
+function extractErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (!(err instanceof Error)) return fallback;
+  try {
+    const parsed = JSON.parse(err.message) as { error?: string };
+    if (parsed && typeof parsed.error === 'string') return parsed.error;
+  } catch {
+    // plain message
+  }
+  return err.message || fallback;
+}
+
 export function AccountPage() {
   const {
     user,
@@ -14,10 +25,11 @@ export function AccountPage() {
     userProfile,
     savedAddresses,
     userOrders,
-    products,
     loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
+    resendVerificationEmail,
+    refreshAuthUser,
     resetPassword,
     logout,
     updateUserProfile,
@@ -25,6 +37,7 @@ export function AccountPage() {
     deleteSavedAddress,
     fetchOrderItems,
     cancelOwnOrder,
+    products,
     navigate,
     notify,
   } = useStore();
@@ -34,6 +47,8 @@ export function AccountPage() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [verifyingAction, setVerifyingAction] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'orders' | 'profile' | 'addresses' | 'wishlist'>('orders');
 
@@ -69,6 +84,7 @@ export function AccountPage() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthError(null);
     setAuthSubmitting(true);
     try {
       if (authMode === 'login') {
@@ -79,8 +95,20 @@ export function AccountPage() {
         await resetPassword(email);
         setAuthMode('login');
       }
-    } catch {
-      // handled in StoreContext toast
+    } catch (err) {
+      setAuthError(extractErrorMessage(err, 'Unable to complete request.'));
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setAuthError(null);
+    setAuthSubmitting(true);
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setAuthError(extractErrorMessage(err, 'Unable to sign in with Google.'));
     } finally {
       setAuthSubmitting(false);
     }
@@ -124,11 +152,18 @@ export function AccountPage() {
 
           <button
             type="button"
-            onClick={loginWithGoogle}
-            className="w-full py-3 px-4 border border-[#3A2618] bg-[#FAF7F2] text-sm font-semibold text-[#141210] hover:bg-[#3A2618] hover:text-[#FAF7F2] transition-colors cursor-pointer"
+            disabled={authSubmitting}
+            onClick={handleGoogleLogin}
+            className="w-full py-3 px-4 border border-[#3A2618] bg-[#FAF7F2] text-sm font-semibold text-[#141210] hover:bg-[#3A2618] hover:text-[#FAF7F2] transition-colors cursor-pointer disabled:opacity-50"
           >
             Continue with Google
           </button>
+
+          {authError && (
+            <div className="p-3.5 bg-[#FDF3F2] border border-[#E6B8B3] text-xs text-[#8C2D19] leading-relaxed">
+              {authError}
+            </div>
+          )}
 
           <div className="relative flex items-center py-1">
             <div className="flex-grow border-t border-[#E6DFD3]" />
@@ -192,14 +227,20 @@ export function AccountPage() {
               <>
                 <button
                   type="button"
-                  onClick={() => setAuthMode('register')}
+                  onClick={() => {
+                    setAuthError(null);
+                    setAuthMode('register');
+                  }}
                   className="hover:text-[#141210] underline cursor-pointer"
                 >
                   Create an account
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAuthMode('reset')}
+                  onClick={() => {
+                    setAuthError(null);
+                    setAuthMode('reset');
+                  }}
                   className="hover:text-[#141210] underline cursor-pointer"
                 >
                   Forgot password?
@@ -208,7 +249,10 @@ export function AccountPage() {
             ) : (
               <button
                 type="button"
-                onClick={() => setAuthMode('login')}
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode('login');
+                }}
                 className="hover:text-[#141210] underline cursor-pointer"
               >
                 Back to Sign In
@@ -257,6 +301,53 @@ export function AccountPage() {
             </button>
           </div>
         </div>
+
+        {!user.emailVerified && (
+          <div className="bg-[#FFF9ED] border border-[#E5C995] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-[#3A2618]">
+                Email Verification Required
+              </p>
+              <p className="text-xs text-[#6E6459]">
+                Please click the verification link sent to <span className="font-medium text-[#141210]">{user.email}</span> before saving your profile, delivery addresses, or placing orders.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={verifyingAction}
+                onClick={async () => {
+                  setVerifyingAction(true);
+                  try {
+                    await resendVerificationEmail();
+                  } catch {
+                    // toast shown
+                  } finally {
+                    setVerifyingAction(false);
+                  }
+                }}
+                className="px-4 py-2 border border-[#3A2618] bg-white text-xs font-medium text-[#3A2618] hover:bg-[#FAF7F2] cursor-pointer disabled:opacity-50"
+              >
+                Resend Email
+              </button>
+              <button
+                type="button"
+                disabled={verifyingAction}
+                onClick={async () => {
+                  setVerifyingAction(true);
+                  try {
+                    await refreshAuthUser();
+                  } finally {
+                    setVerifyingAction(false);
+                  }
+                }}
+                className="px-4 py-2 bg-[#3A2618] text-[#FAF7F2] text-xs font-semibold hover:bg-[#24170E] cursor-pointer disabled:opacity-50"
+              >
+                I Verified — Refresh
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-[#E5DDD0] pb-3">
@@ -465,7 +556,7 @@ export function AccountPage() {
                   setAddrCity('');
                   setAddrPostal('');
                 } catch (err) {
-                  if (err instanceof Error) notify(err.message, 'error');
+                  notify(extractErrorMessage(err, 'Could not save delivery address.'), 'error');
                 }
               }}
               className="lg:col-span-5 bg-white border border-[#E6DFD3] p-6 space-y-4 h-fit"
@@ -577,7 +668,7 @@ export function AccountPage() {
                   defaultPostalCode: pPostal,
                 });
               } catch (err) {
-                if (err instanceof Error) notify(err.message, 'error');
+                notify(extractErrorMessage(err, 'Could not save profile changes.'), 'error');
               }
             }}
             className="max-w-2xl bg-white border border-[#E6DFD3] p-6 sm:p-8 space-y-5"
