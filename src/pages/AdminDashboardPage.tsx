@@ -102,6 +102,9 @@ export function AdminDashboardPage() {
   const [sEmail, setSEmail] = useState(showroomInfo.email);
   const [sHours, setSHours] = useState(showroomInfo.hours);
   const [sCaption, setSCaption] = useState(showroomInfo.caption);
+  const [sBankTitle, setSBankTitle] = useState(showroomInfo.bankTitle || '');
+  const [sBankName, setSBankName] = useState(showroomInfo.bankName || '');
+  const [sBankAccount, setSBankAccount] = useState(showroomInfo.bankAccount || '');
 
   useEffect(() => {
     setSTitle(showroomInfo.title);
@@ -111,6 +114,9 @@ export function AdminDashboardPage() {
     setSEmail(showroomInfo.email);
     setSHours(showroomInfo.hours);
     setSCaption(showroomInfo.caption);
+    setSBankTitle(showroomInfo.bankTitle || '');
+    setSBankName(showroomInfo.bankName || '');
+    setSBankAccount(showroomInfo.bankAccount || '');
   }, [showroomInfo]);
 
   useEffect(() => {
@@ -968,6 +974,9 @@ export function AdminDashboardPage() {
                     email: sEmail,
                     hours: sHours,
                     caption: sCaption,
+                    bankTitle: sBankTitle,
+                    bankName: sBankName,
+                    bankAccount: sBankAccount,
                   });
                 } catch (err) {
                   if (err instanceof Error) notify(err.message, 'error');
@@ -1067,11 +1076,54 @@ export function AdminDashboardPage() {
                   className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm placeholder:text-[#9A8E80]"
                 />
               </div>
+              <div className="pt-3 border-t border-[#EFE8DD] space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#3A2618]">
+                  Showroom Bank Transfer Details (Shown at Checkout)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                      Account Title
+                    </label>
+                    <input
+                      type="text"
+                      value={sBankTitle}
+                      onChange={(e) => setSBankTitle(e.target.value)}
+                      placeholder="e.g. Furniture Art (Pvt) Ltd"
+                      className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm placeholder:text-[#9A8E80]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                      Bank & Branch Name
+                    </label>
+                    <input
+                      type="text"
+                      value={sBankName}
+                      onChange={(e) => setSBankName(e.target.value)}
+                      placeholder="e.g. Meezan Bank Jhang Branch"
+                      className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm placeholder:text-[#9A8E80]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                    Account Number / IBAN
+                  </label>
+                  <input
+                    type="text"
+                    value={sBankAccount}
+                    onChange={(e) => setSBankAccount(e.target.value)}
+                    placeholder="e.g. PK42MEZN0002140105589123"
+                    className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm font-mono placeholder:text-[#9A8E80]"
+                  />
+                </div>
+              </div>
               <button
                 type="submit"
                 className="w-full py-3 bg-[#3A2618] text-[#FAF7F2] text-xs font-semibold hover:bg-[#24170E] cursor-pointer"
               >
-                Save Showroom Contact Info
+                Save Showroom Contact & Bank Info
               </button>
             </form>
 
@@ -1090,6 +1142,18 @@ export function AdminDashboardPage() {
               <p className="text-xs text-[#5C5349]">
                 <strong className="text-[#141210]">Hours:</strong> {sHours || showroomInfo.hours}
               </p>
+              <div className="pt-3 border-t border-[#EFE8DD] space-y-1">
+                <p className="text-[11px] uppercase tracking-wider text-[#B68D40] font-medium">Bank Transfer Preview</p>
+                <p className="text-xs text-[#5C5349]">
+                  <strong className="text-[#141210]">Account Title:</strong> {sBankTitle || showroomInfo.bankTitle || 'Not set'}
+                </p>
+                <p className="text-xs text-[#5C5349]">
+                  <strong className="text-[#141210]">Bank:</strong> {sBankName || showroomInfo.bankName || 'Not set'}
+                </p>
+                <p className="text-xs text-[#5C5349] font-mono">
+                  <strong className="text-[#141210] font-sans">IBAN / A/C:</strong> {sBankAccount || showroomInfo.bankAccount || 'Not set'}
+                </p>
+              </div>
             </div>
           </div>
         )}

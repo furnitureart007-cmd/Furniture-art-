@@ -163,6 +163,9 @@ export interface ShowroomInfo {
   email: string;
   hours: string;
   caption: string;
+  bankTitle?: string;
+  bankName?: string;
+  bankAccount?: string;
   updatedAt?: unknown;
 }
 

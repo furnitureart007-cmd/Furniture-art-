@@ -177,6 +177,9 @@ const DEFAULT_SHOWROOM_INFO: ShowroomInfo = {
   email: 'concierge@furnitureart.pk',
   hours: 'Monday – Saturday: 11:00 AM – 9:00 PM · Sunday: 1:00 PM – 8:00 PM',
   caption: 'Near Jamia Mahmoodia, Jhang, Punjab · Private Showroom Consultations Available',
+  bankTitle: 'Furniture Art (Pvt) Ltd',
+  bankName: 'Meezan Bank Jhang Branch, Punjab',
+  bankAccount: 'PK42MEZN0002140105589123',
 };
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -1195,11 +1198,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           email: info.email.trim().slice(0, 160),
           hours: info.hours.trim().slice(0, 200),
           caption: info.caption.trim().slice(0, 200),
+          bankTitle: (info.bankTitle || '').trim().slice(0, 120),
+          bankName: (info.bankName || '').trim().slice(0, 140),
+          bankAccount: (info.bankAccount || '').trim().slice(0, 80),
           updatedAt: serverTimestamp(),
         };
         await setDoc(doc(db, 'settings', 'showroom'), payload);
         setShowroomInfo(payload);
-        notify('Showroom contact details updated.', 'success');
+        notify('Showroom contact & bank details updated.', 'success');
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, path);
       }

@@ -13,6 +13,7 @@ export function CheckoutPage() {
     user,
     userProfile,
     savedAddresses,
+    showroomInfo,
     loginWithGoogle,
     placeOrder,
     navigate,
@@ -283,8 +284,13 @@ export function CheckoutPage() {
 
               {paymentMethod === 'bank_transfer' && (
                 <div className="p-4 bg-[#EFE8DD] border border-[#D8CEC0] text-xs text-[#3A2618] space-y-1">
-                  <p className="font-semibold">Furniture Art (Pvt) Ltd — Bank Transfer Coordinates</p>
-                  <p>Bank: Meezan Bank Jhang Branch, Punjab · IBAN: PK42MEZN0002140105589123</p>
+                  <p className="font-semibold">
+                    {showroomInfo.bankTitle || 'Furniture Art (Pvt) Ltd'} — Bank Transfer Details
+                  </p>
+                  <p>
+                    Bank: {showroomInfo.bankName || 'Meezan Bank Jhang Branch, Punjab'} · Account / IBAN:{' '}
+                    <span className="font-mono font-medium">{showroomInfo.bankAccount || 'PK42MEZN0002140105589123'}</span>
+                  </p>
                   <p className="text-[#6E6459]">
                     Your order number will be issued immediately after submission for reference.
                   </p>
@@ -409,7 +415,7 @@ export function CheckoutPage() {
 }
 
 export function OrderConfirmationPage() {
-  const { lastConfirmedOrder, navigate } = useStore();
+  const { lastConfirmedOrder, showroomInfo, navigate } = useStore();
 
   if (!lastConfirmedOrder) {
     return (
@@ -465,7 +471,9 @@ export function OrderConfirmationPage() {
               <p className="text-[#5C5349]">Status: Pending Confirmation</p>
               {order.paymentMethod === 'bank_transfer' && (
                 <p className="text-xs text-[#3A2618] bg-[#FAF7F2] border border-[#E5DDD0] p-2.5 mt-2">
-                  Please reference <strong>{order.orderNumber}</strong> when transferring to Meezan Bank IBAN: PK42MEZN0002140105589123.
+                  Please reference <strong>{order.orderNumber}</strong> when transferring to{' '}
+                  {showroomInfo.bankTitle || 'Furniture Art (Pvt) Ltd'} ({showroomInfo.bankName || 'Meezan Bank Jhang Branch'}) · IBAN / Account:{' '}
+                  <span className="font-mono">{showroomInfo.bankAccount || 'PK42MEZN0002140105589123'}</span>.
                 </p>
               )}
             </div>

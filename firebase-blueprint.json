@@ -269,6 +269,9 @@
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "hours": { "type": "string", "minLength": 3, "maxLength": 200 },
         "caption": { "type": "string", "maxLength": 200 },
+        "bankTitle": { "type": "string", "maxLength": 120 },
+        "bankName": { "type": "string", "maxLength": 140 },
+        "bankAccount": { "type": "string", "maxLength": 80 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "address", "mapsQuery", "phone", "email", "hours", "caption", "updatedAt"]

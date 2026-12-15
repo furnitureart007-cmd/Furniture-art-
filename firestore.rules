@@ -241,7 +241,7 @@ service cloud.firestore {
 
     function isValidShowroomInfo(data) {
       return data.keys().hasAll(['id', 'title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'bankTitle', 'bankName', 'bankAccount', 'updatedAt'])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
         && data.address is string && data.address.size() >= 3 && data.address.size() <= 300
@@ -250,6 +250,9 @@ service cloud.firestore {
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.hours is string && data.hours.size() >= 3 && data.hours.size() <= 200
         && data.caption is string && data.caption.size() <= 200
+        && (!data.keys().hasAny(['bankTitle']) || (data.bankTitle is string && data.bankTitle.size() <= 120))
+        && (!data.keys().hasAny(['bankName']) || (data.bankName is string && data.bankName.size() <= 140))
+        && (!data.keys().hasAny(['bankAccount']) || (data.bankAccount is string && data.bankAccount.size() <= 80))
         && data.updatedAt is timestamp;
     }
 
@@ -456,7 +459,7 @@ service cloud.firestore {
       allow update: if isAdmin() && isValidId(settingId) && isValidShowroomInfo(incoming())
         && incoming().id == existing().id
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'bankTitle', 'bankName', 'bankAccount', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(settingId);
     }
   }
