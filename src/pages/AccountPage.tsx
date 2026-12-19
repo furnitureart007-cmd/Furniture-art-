@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Heart, LogOut, MapPin, Package, Plus, ShieldCheck, Trash2, User as UserIcon } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
 import { formatFirestoreDate, formatPkr } from '../lib/format';
@@ -135,8 +136,9 @@ export function AccountPage() {
       <div className="bg-[#FAF7F2] min-h-[82vh] py-16 px-4">
         <div className="max-w-md mx-auto bg-white border border-[#E6DFD3] p-8 sm:p-10 space-y-6">
           <div className="space-y-2 text-center">
+            <BrandLogo variant="full" className="w-[156px] mb-1" />
             <p className="text-xs uppercase tracking-[0.2em] text-[#B68D40] font-medium">
-              FURNITURE ART Client Portal
+              Client Portal
             </p>
             <h1 className="font-display text-3xl text-[#141210]">
               {authMode === 'login'

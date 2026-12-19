@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppUrl } from '../lib/format';
+import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   const { navigate, subscribeNewsletter, user, showroomInfo, loginWithGoogle, notify } = useStore();
@@ -35,11 +36,16 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-[#2B2520]">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-4">
-            <div>
-              <h2 className="font-display text-2xl tracking-[0.15em] text-[#FAF7F2]">
-                FURNITURE ART
-              </h2>
-              <p className="text-xs tracking-[0.18em] uppercase text-[#D4B475] mt-1">
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('home')}
+                aria-label="FURNITURE ART Home"
+                className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B475]"
+              >
+                <BrandLogo variant="footer" />
+              </button>
+              <p className="text-xs tracking-[0.18em] uppercase text-[#D4B475]">
                 Where Comfort Meets Art.
               </p>
             </div>

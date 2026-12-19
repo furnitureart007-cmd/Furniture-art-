@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Plus } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { IMG_HERO } from '../data/catalogSeed';
 import { formatPkr, getEffectivePricePkr } from '../lib/format';
 import { ResilientImage } from './ResilientImage';
 import { ScrollReveal } from './ScrollReveal';
@@ -10,46 +9,54 @@ import { ScrollReveal } from './ScrollReveal';
 interface HotspotDef {
   id: string;
   label: string;
+  productId: string;
   xPercent: number;
   yPercent: number;
   matchKeywords: string[];
   fallbackIndex: number;
 }
 
-const HOTSPOTS: HotspotDef[] = [
-  {
-    id: 'sofa',
-    label: 'Signature Sofa',
-    xPercent: 48,
-    yPercent: 60,
-    matchKeywords: ['sofa', 'curved', 'walnut'],
-    fallbackIndex: 0,
-  },
-  {
-    id: 'chair',
-    label: 'Accent Lounge Chair',
-    xPercent: 25,
-    yPercent: 65,
-    matchKeywords: ['chair', 'armchair', 'bouclé', 'noor'],
-    fallbackIndex: 3,
-  },
-  {
-    id: 'dining',
-    label: 'Travertine Table',
-    xPercent: 72,
-    yPercent: 56,
-    matchKeywords: ['table', 'dining', 'travertine', 'coffee'],
-    fallbackIndex: 2,
-  },
-];
-
 export function InteractiveShowroom() {
-  const { products, navigate, buyNow, recordRecentlyViewed } = useStore();
-  const [activeId, setActiveId] = useState<string>(HOTSPOTS[0].id);
+  const { products, lookbookConfig, navigate, buyNow, recordRecentlyViewed } = useStore();
+  const [activeId, setActiveId] = useState<string>('pin1');
 
   if (products.length === 0) return null;
 
+  const hotspots: HotspotDef[] = [
+    {
+      id: 'pin1',
+      label: lookbookConfig.pin1Label || 'Pin 01',
+      productId: lookbookConfig.pin1ProductId,
+      xPercent: lookbookConfig.pin1X,
+      yPercent: lookbookConfig.pin1Y,
+      matchKeywords: ['sofa', 'curved', 'walnut'],
+      fallbackIndex: 0,
+    },
+    {
+      id: 'pin2',
+      label: lookbookConfig.pin2Label || 'Pin 02',
+      productId: lookbookConfig.pin2ProductId,
+      xPercent: lookbookConfig.pin2X,
+      yPercent: lookbookConfig.pin2Y,
+      matchKeywords: ['chair', 'armchair', 'bouclé', 'noor'],
+      fallbackIndex: 3,
+    },
+    {
+      id: 'pin3',
+      label: lookbookConfig.pin3Label || 'Pin 03',
+      productId: lookbookConfig.pin3ProductId,
+      xPercent: lookbookConfig.pin3X,
+      yPercent: lookbookConfig.pin3Y,
+      matchKeywords: ['coffee', 'table', 'travertine', 'dining'],
+      fallbackIndex: 4,
+    },
+  ];
+
   const resolveProduct = (spot: HotspotDef) => {
+    if (spot.productId) {
+      const exact = products.find((p) => p.id === spot.productId);
+      if (exact) return exact;
+    }
     const found = products.find((p) => {
       const hay = `${p.name} ${p.category} ${p.material}`.toLowerCase();
       return spot.matchKeywords.some((kw) => hay.includes(kw));
@@ -57,7 +64,7 @@ export function InteractiveShowroom() {
     return found || products[spot.fallbackIndex % products.length];
   };
 
-  const activeSpot = HOTSPOTS.find((h) => h.id === activeId) || HOTSPOTS[0];
+  const activeSpot = hotspots.find((h) => h.id === activeId) || hotspots[0];
   const activeProduct = resolveProduct(activeSpot);
   const effectivePrice = getEffectivePricePkr(activeProduct.pricePkr, activeProduct.discountPercent);
 
@@ -75,29 +82,31 @@ export function InteractiveShowroom() {
               Interactive Room Experience
             </p>
             <h2 className="font-display text-3xl sm:text-4xl text-[#141210]">
-              Shop the Living Sanctuary
+              {lookbookConfig.heading}
             </h2>
           </div>
-          <p className="text-xs text-[#6E6459]">
-            Click any numbered pin to inspect the furniture piece and price
-          </p>
+          {lookbookConfig.subtitle && (
+            <p className="text-xs text-[#6E6459]">
+              {lookbookConfig.subtitle}
+            </p>
+          )}
         </div>
       </ScrollReveal>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-8 items-start">
         {/* Interactive Photo Stage */}
-        <div className="lg:col-span-8 relative aspect-[16/10] bg-[#141210] overflow-hidden border border-[#E6DFD3]">
+        <div className="lg:col-span-8 min-w-0 relative w-full h-[360px] sm:h-[440px] lg:h-[520px] bg-[#141210] overflow-hidden border border-[#E6DFD3]">
           <ResilientImage
-            src={IMG_HERO}
-            alt="Interactive living room furniture showroom"
-            className="w-full h-full object-cover"
+            src={lookbookConfig.imageUrl}
+            alt={lookbookConfig.heading}
+            className="absolute inset-0 w-full h-full object-cover"
           />
           <div
             className="absolute inset-0 bg-gradient-to-t from-[#141210]/45 via-transparent to-[#141210]/10 pointer-events-none"
             aria-hidden="true"
           />
 
-          {HOTSPOTS.map((spot, idx) => {
+          {hotspots.map((spot, idx) => {
             const isActive = spot.id === activeId;
             return (
               <button
@@ -134,7 +143,7 @@ export function InteractiveShowroom() {
         </div>
 
         {/* Active Spotlight Card */}
-        <div className="lg:col-span-4 bg-white border border-[#E6DFD3] flex flex-col justify-between overflow-hidden">
+        <div className="lg:col-span-4 min-w-0 w-full lg:h-[520px] bg-white border border-[#E6DFD3] flex flex-col justify-between overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeProduct.id}
@@ -144,19 +153,19 @@ export function InteractiveShowroom() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="flex flex-col h-full justify-between"
             >
-              <div>
-                <div className="aspect-[4/3] bg-[#EFE8DD] overflow-hidden sheen-hover">
+              <div className="min-w-0">
+                <div className="relative w-full h-[210px] bg-[#EFE8DD] overflow-hidden shrink-0">
                   <ResilientImage
                     src={activeProduct.images[0]}
                     alt={activeProduct.name}
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover"
                   />
                 </div>
-                <div className="p-6 space-y-2.5">
-                  <p className="text-xs text-[#756A5D]">
+                <div className="p-5 space-y-2">
+                  <p className="text-xs text-[#756A5D] truncate">
                     {activeProduct.category} · {activeProduct.collection}
                   </p>
-                  <h3 className="font-display text-2xl text-[#141210] leading-snug">
+                  <h3 className="font-display text-2xl text-[#141210] leading-snug line-clamp-2">
                     {activeProduct.name}
                   </h3>
                   <p className="font-mono text-lg font-semibold text-[#141210] tabular-nums">
@@ -168,7 +177,7 @@ export function InteractiveShowroom() {
                 </div>
               </div>
 
-              <div className="px-6 pb-6 pt-3 border-t border-[#EFE8DD] space-y-2.5">
+              <div className="px-5 pb-5 pt-3 border-t border-[#EFE8DD] space-y-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => (activeProduct.stock > 0 ? buyNow(activeProduct, 1) : handleOpenProduct())}
@@ -182,7 +191,7 @@ export function InteractiveShowroom() {
                   onClick={handleOpenProduct}
                   className="w-full py-2.5 border border-[#D8CEC0] text-xs font-medium text-[#3A2618] hover:border-[#3A2618] transition-colors cursor-pointer"
                 >
-                  Full Specifications & 3D View
+                  Full Specifications & Zoom
                 </button>
               </div>
             </motion.div>

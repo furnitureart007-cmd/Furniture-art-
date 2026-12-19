@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Check,
+  Crosshair,
   Database,
   FolderTree,
   Image as ImageIcon,
@@ -19,7 +20,7 @@ import { ALL_CATEGORIES, IMG_BED, IMG_CHAIR, IMG_DINING, IMG_HERO, IMG_SOFA, IMG
 import { formatFirestoreDate, formatPkr, sanitizeId } from '../lib/format';
 import { Banner, CategoryItem, OrderStatus, Product } from '../types/furniture';
 
-type AdminTab = 'analytics' | 'products' | 'categories' | 'orders' | 'customers' | 'banners' | 'contact' | 'reviews';
+type AdminTab = 'analytics' | 'products' | 'categories' | 'orders' | 'customers' | 'banners' | 'lookbook' | 'contact' | 'reviews';
 
 const STUDIO_IMAGES = [
   { label: 'Living Room Hero', url: IMG_HERO },
@@ -56,6 +57,8 @@ export function AdminDashboardPage() {
     updateInquiryStatus,
     showroomInfo,
     upsertShowroomInfo,
+    lookbookConfig,
+    upsertLookbookConfig,
     notify,
   } = useStore();
 
@@ -118,6 +121,42 @@ export function AdminDashboardPage() {
     setSBankName(showroomInfo.bankName || '');
     setSBankAccount(showroomInfo.bankAccount || '');
   }, [showroomInfo]);
+
+  // Room Lookbook Form State
+  const [lbHeading, setLbHeading] = useState(lookbookConfig.heading);
+  const [lbSubtitle, setLbSubtitle] = useState(lookbookConfig.subtitle);
+  const [lbImageUrl, setLbImageUrl] = useState(lookbookConfig.imageUrl);
+  const [lbPin1Label, setLbPin1Label] = useState(lookbookConfig.pin1Label);
+  const [lbPin1ProductId, setLbPin1ProductId] = useState(lookbookConfig.pin1ProductId);
+  const [lbPin1X, setLbPin1X] = useState(lookbookConfig.pin1X);
+  const [lbPin1Y, setLbPin1Y] = useState(lookbookConfig.pin1Y);
+  const [lbPin2Label, setLbPin2Label] = useState(lookbookConfig.pin2Label);
+  const [lbPin2ProductId, setLbPin2ProductId] = useState(lookbookConfig.pin2ProductId);
+  const [lbPin2X, setLbPin2X] = useState(lookbookConfig.pin2X);
+  const [lbPin2Y, setLbPin2Y] = useState(lookbookConfig.pin2Y);
+  const [lbPin3Label, setLbPin3Label] = useState(lookbookConfig.pin3Label);
+  const [lbPin3ProductId, setLbPin3ProductId] = useState(lookbookConfig.pin3ProductId);
+  const [lbPin3X, setLbPin3X] = useState(lookbookConfig.pin3X);
+  const [lbPin3Y, setLbPin3Y] = useState(lookbookConfig.pin3Y);
+  const [activeEditPin, setActiveEditPin] = useState<1 | 2 | 3>(1);
+
+  useEffect(() => {
+    setLbHeading(lookbookConfig.heading);
+    setLbSubtitle(lookbookConfig.subtitle);
+    setLbImageUrl(lookbookConfig.imageUrl);
+    setLbPin1Label(lookbookConfig.pin1Label);
+    setLbPin1ProductId(lookbookConfig.pin1ProductId);
+    setLbPin1X(lookbookConfig.pin1X);
+    setLbPin1Y(lookbookConfig.pin1Y);
+    setLbPin2Label(lookbookConfig.pin2Label);
+    setLbPin2ProductId(lookbookConfig.pin2ProductId);
+    setLbPin2X(lookbookConfig.pin2X);
+    setLbPin2Y(lookbookConfig.pin2Y);
+    setLbPin3Label(lookbookConfig.pin3Label);
+    setLbPin3ProductId(lookbookConfig.pin3ProductId);
+    setLbPin3X(lookbookConfig.pin3X);
+    setLbPin3Y(lookbookConfig.pin3Y);
+  }, [lookbookConfig]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -286,6 +325,7 @@ export function AdminDashboardPage() {
             { id: 'orders' as const, label: `Orders (${adminOrders.length})`, icon: ShoppingCart },
             { id: 'customers' as const, label: `Customers (${adminCustomers.length})`, icon: Users },
             { id: 'banners' as const, label: `Banners (${banners.length})`, icon: ImageIcon },
+            { id: 'lookbook' as const, label: 'Room Lookbook', icon: Crosshair },
             { id: 'contact' as const, label: 'Showroom Contact', icon: MapPin },
             { id: 'reviews' as const, label: 'Reviews & Inquiries', icon: MessageSquare },
           ].map((item) => (
@@ -955,6 +995,377 @@ export function AdminDashboardPage() {
                   </button>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* 7. Room Lookbook Editor */}
+        {tab === 'lookbook' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await upsertLookbookConfig({
+                    heading: lbHeading,
+                    subtitle: lbSubtitle,
+                    imageUrl: lbImageUrl,
+                    pin1Label: lbPin1Label,
+                    pin1ProductId: lbPin1ProductId,
+                    pin1X: lbPin1X,
+                    pin1Y: lbPin1Y,
+                    pin2Label: lbPin2Label,
+                    pin2ProductId: lbPin2ProductId,
+                    pin2X: lbPin2X,
+                    pin2Y: lbPin2Y,
+                    pin3Label: lbPin3Label,
+                    pin3ProductId: lbPin3ProductId,
+                    pin3X: lbPin3X,
+                    pin3Y: lbPin3Y,
+                  });
+                } catch (err) {
+                  if (err instanceof Error) notify(err.message, 'error');
+                }
+              }}
+              className="lg:col-span-6 bg-white border border-[#E6DFD3] p-6 space-y-4"
+            >
+              <div>
+                <h2 className="font-display text-2xl text-[#141210]">Interactive Room Lookbook</h2>
+                <p className="text-xs text-[#6E6459] mt-1">
+                  Customize the home page room photo, heading, and which furniture piece opens when customers click Pin 01, Pin 02, or Pin 03.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                  Section Heading *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  value={lbHeading}
+                  onChange={(e) => setLbHeading(e.target.value)}
+                  placeholder="e.g. Shop the Living Sanctuary"
+                  className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm placeholder:text-[#9A8E80]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                  Subtitle / Helper Text
+                </label>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={lbSubtitle}
+                  onChange={(e) => setLbSubtitle(e.target.value)}
+                  placeholder="e.g. Click any numbered pin to inspect the furniture piece and price"
+                  className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-sm placeholder:text-[#9A8E80]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-medium text-[#6E6459]">
+                  Room Photo URL or Choose Studio Photo *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={500}
+                  value={lbImageUrl}
+                  onChange={(e) => setLbImageUrl(e.target.value)}
+                  placeholder="Paste room image URL or pick a studio photo below"
+                  className="w-full px-3.5 py-2 border border-[#D8CEC0] bg-[#FAF7F2] text-xs font-mono placeholder:text-[#9A8E80]"
+                />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {STUDIO_IMAGES.map((img) => (
+                    <button
+                      key={img.label}
+                      type="button"
+                      onClick={() => setLbImageUrl(img.url)}
+                      className={`px-2 py-1 text-[10px] border cursor-pointer transition-colors ${
+                        lbImageUrl === img.url
+                          ? 'bg-[#3A2618] text-[#FAF7F2] border-[#3A2618]'
+                          : 'border-[#D8CEC0] bg-[#FAF7F2] hover:border-[#3A2618]'
+                      }`}
+                    >
+                      {img.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#EFE8DD] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#3A2618]">
+                    Select Pin to Edit
+                  </p>
+                  <div className="flex gap-1.5">
+                    {([1, 2, 3] as const).map((pinNum) => (
+                      <button
+                        key={pinNum}
+                        type="button"
+                        onClick={() => setActiveEditPin(pinNum)}
+                        className={`px-3 py-1.5 text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                          activeEditPin === pinNum
+                            ? 'bg-[#3A2618] text-[#D4B475] border-[#3A2618]'
+                            : 'bg-[#FAF7F2] text-[#5C5349] border-[#D8CEC0] hover:border-[#3A2618]'
+                        }`}
+                      >
+                        Pin 0{pinNum}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {activeEditPin === 1 && (
+                  <div className="space-y-3 bg-[#FAF7F2] border border-[#E6DFD3] p-4">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 01 Label
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={lbPin1Label}
+                        onChange={(e) => setLbPin1Label(e.target.value)}
+                        placeholder="e.g. Signature Sofa"
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 01 Linked Product
+                      </label>
+                      <select
+                        value={lbPin1ProductId}
+                        onChange={(e) => setLbPin1ProductId(e.target.value)}
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      >
+                        <option value="">Auto-match by category</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({formatPkr(p.pricePkr)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Horizontal (X %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin1X}%</span>
+                      </div>
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Vertical (Y %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin1Y}%</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeEditPin === 2 && (
+                  <div className="space-y-3 bg-[#FAF7F2] border border-[#E6DFD3] p-4">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 02 Label
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={lbPin2Label}
+                        onChange={(e) => setLbPin2Label(e.target.value)}
+                        placeholder="e.g. Accent Lounge Chair"
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 02 Linked Product
+                      </label>
+                      <select
+                        value={lbPin2ProductId}
+                        onChange={(e) => setLbPin2ProductId(e.target.value)}
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      >
+                        <option value="">Auto-match by category</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({formatPkr(p.pricePkr)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Horizontal (X %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin2X}%</span>
+                      </div>
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Vertical (Y %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin2Y}%</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeEditPin === 3 && (
+                  <div className="space-y-3 bg-[#FAF7F2] border border-[#E6DFD3] p-4">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 03 Label
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={lbPin3Label}
+                        onChange={(e) => setLbPin3Label(e.target.value)}
+                        placeholder="e.g. Travertine Table"
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#6E6459] mb-1">
+                        Pin 03 Linked Product
+                      </label>
+                      <select
+                        value={lbPin3ProductId}
+                        onChange={(e) => setLbPin3ProductId(e.target.value)}
+                        className="w-full px-3 py-2 border border-[#D8CEC0] bg-white text-sm"
+                      >
+                        <option value="">Auto-match by category</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({formatPkr(p.pricePkr)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Horizontal (X %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin3X}%</span>
+                      </div>
+                      <div className="bg-white border border-[#E6DFD3] px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#756A5D]">Vertical (Y %)</span>
+                        <span className="font-mono font-semibold text-[#141210]">{lbPin3Y}%</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-[#3A2618] text-[#FAF7F2] text-xs font-semibold hover:bg-[#24170E] cursor-pointer"
+              >
+                Save Room Lookbook
+              </button>
+            </form>
+
+            <div className="lg:col-span-6 bg-white border border-[#E6DFD3] p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-[#B68D40] font-medium">
+                    Click Photo to Position Pin 0{activeEditPin}
+                  </p>
+                  <p className="text-xs text-[#6E6459] mt-0.5">
+                    Click directly on any sofa, chair, or table in the photo to move the selected pin there.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = Math.round(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+                  const y = Math.round(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+                  if (activeEditPin === 1) {
+                    setLbPin1X(x);
+                    setLbPin1Y(y);
+                  } else if (activeEditPin === 2) {
+                    setLbPin2X(x);
+                    setLbPin2Y(y);
+                  } else {
+                    setLbPin3X(x);
+                    setLbPin3Y(y);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Click to place Pin 0${activeEditPin} on room photo`}
+                className="relative w-full h-[320px] sm:h-[380px] bg-[#141210] overflow-hidden border border-[#E6DFD3] cursor-crosshair select-none"
+              >
+                <ResilientImage
+                  src={lbImageUrl || IMG_HERO}
+                  alt={lbHeading || 'Room lookbook preview'}
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-[#141210]/35 via-transparent to-transparent pointer-events-none"
+                  aria-hidden="true"
+                />
+
+                {[
+                  { num: 1 as const, label: lbPin1Label, x: lbPin1X, y: lbPin1Y },
+                  { num: 2 as const, label: lbPin2Label, x: lbPin2X, y: lbPin2Y },
+                  { num: 3 as const, label: lbPin3Label, x: lbPin3X, y: lbPin3Y },
+                ].map((pin) => {
+                  const isSelected = activeEditPin === pin.num;
+                  return (
+                    <button
+                      key={pin.num}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveEditPin(pin.num);
+                      }}
+                      style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+                      aria-label={`Select Pin 0${pin.num}: ${pin.label}`}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center border font-mono text-xs font-semibold shadow-lg transition-transform cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#3A2618] border-[#D4B475] text-[#D4B475] scale-115 ring-4 ring-[#D4B475]/40 z-20'
+                          : 'bg-white/95 border-[#D8CEC0] text-[#141210] hover:scale-105 z-10'
+                      }`}
+                    >
+                      0{pin.num}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                {[
+                  { num: 1 as const, label: lbPin1Label, prodId: lbPin1ProductId, x: lbPin1X, y: lbPin1Y },
+                  { num: 2 as const, label: lbPin2Label, prodId: lbPin2ProductId, x: lbPin2X, y: lbPin2Y },
+                  { num: 3 as const, label: lbPin3Label, prodId: lbPin3ProductId, x: lbPin3X, y: lbPin3Y },
+                ].map((pin) => {
+                  const matchedProd = products.find((p) => p.id === pin.prodId);
+                  return (
+                    <button
+                      key={pin.num}
+                      type="button"
+                      onClick={() => setActiveEditPin(pin.num)}
+                      className={`text-left p-3 border transition-colors cursor-pointer ${
+                        activeEditPin === pin.num
+                          ? 'bg-[#FAF7F2] border-[#3A2618]'
+                          : 'bg-white border-[#E6DFD3] hover:border-[#B68D40]'
+                      }`}
+                    >
+                      <p className="font-mono text-[10px] text-[#B68D40] font-semibold">
+                        PIN 0{pin.num} · {pin.x}%, {pin.y}%
+                      </p>
+                      <p className="font-medium text-[#141210] truncate mt-0.5">
+                        {pin.label || `Pin 0${pin.num}`}
+                      </p>
+                      <p className="text-[11px] text-[#6E6459] truncate">
+                        {matchedProd ? matchedProd.name : 'Auto-matched'}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

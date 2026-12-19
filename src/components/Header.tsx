@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { AppPage } from '../types/furniture';
+import { BrandLogo } from './BrandLogo';
 
 const NAV_ITEMS: { label: string; target: AppPage }[] = [
   { label: 'Home', target: 'home' },
@@ -56,13 +57,14 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#E5DDD0]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
-        {/* Zone 1: Brand Wordmark (Single text element) */}
+        {/* Zone 1: Brand Emblem & Wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="font-display text-xl sm:text-2xl font-semibold tracking-[0.14em] text-[#141210] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B68D40]"
+          aria-label="FURNITURE ART Home"
+          className="whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B68D40] py-1"
         >
-          FURNITURE ART
+          <BrandLogo variant="header" />
         </button>
 
         {/* Zone 2: Clean Typography Navigation Links */}

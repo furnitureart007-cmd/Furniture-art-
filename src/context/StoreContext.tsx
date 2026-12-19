@@ -34,6 +34,7 @@ import {
   handleFirestoreError,
 } from '../lib/firebase';
 import {
+  IMG_HERO,
   SEED_BANNERS,
   SEED_CATEGORIES,
   SEED_PRODUCTS,
@@ -45,6 +46,7 @@ import {
   CartItem,
   CategoryItem,
   Inquiry,
+  LookbookConfig,
   Order,
   OrderLineItem,
   OrderStatus,
@@ -154,6 +156,8 @@ interface StoreContextValue {
   updateInquiryStatus: (id: string, status: 'new' | 'replied' | 'closed') => Promise<void>;
   showroomInfo: ShowroomInfo;
   upsertShowroomInfo: (info: Omit<ShowroomInfo, 'id' | 'updatedAt'>) => Promise<void>;
+  lookbookConfig: LookbookConfig;
+  upsertLookbookConfig: (cfg: Omit<LookbookConfig, 'id' | 'updatedAt'>) => Promise<void>;
 
   // Notifications
   toasts: ToastMessage[];
@@ -170,7 +174,7 @@ const LS_COMPARE = 'fa_compare_v1';
 
 const DEFAULT_SHOWROOM_INFO: ShowroomInfo = {
   id: 'showroom',
-  title: 'Jhang Flagship Showroom',
+  title: 'Jhang Furniture Art',
   address: 'Near Jamia Mahmoodia, Jhang, Punjab, Pakistan · 31°15\'38.3"N 72°20\'30.1"E',
   mapsQuery: '31°15\'38.3"N 72°20\'30.1"E',
   phone: '+92 300 8459210',
@@ -180,6 +184,25 @@ const DEFAULT_SHOWROOM_INFO: ShowroomInfo = {
   bankTitle: 'Furniture Art (Pvt) Ltd',
   bankName: 'Meezan Bank Jhang Branch, Punjab',
   bankAccount: 'PK42MEZN0002140105589123',
+};
+
+const DEFAULT_LOOKBOOK_CONFIG: LookbookConfig = {
+  id: 'main',
+  heading: 'Shop the Living Sanctuary',
+  subtitle: 'Click any numbered pin to inspect the furniture piece and price',
+  imageUrl: IMG_HERO,
+  pin1Label: 'Signature Sofa',
+  pin1ProductId: 'gulberg-curved-walnut-sofa',
+  pin1X: 60,
+  pin1Y: 72,
+  pin2Label: 'Accent Lounge Chair',
+  pin2ProductId: 'noor-sculpted-lounge-chair',
+  pin2X: 18,
+  pin2Y: 76,
+  pin3Label: 'Travertine Table',
+  pin3ProductId: 'shalimar-travertine-coffee-table',
+  pin3X: 43,
+  pin3Y: 86,
 };
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -196,6 +219,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [banners, setBanners] = useState<Banner[]>(SEED_BANNERS);
   const [reviews, setReviews] = useState<Review[]>(SEED_REVIEWS);
   const [showroomInfo, setShowroomInfo] = useState<ShowroomInfo>(DEFAULT_SHOWROOM_INFO);
+  const [lookbookConfig, setLookbookConfig] = useState<LookbookConfig>(DEFAULT_LOOKBOOK_CONFIG);
   const [catalogLoading, setCatalogLoading] = useState<boolean>(true);
 
   const [authReady, setAuthReady] = useState<boolean>(false);
@@ -307,12 +331,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const loadPublicCatalog = useCallback(async () => {
     setCatalogLoading(true);
     try {
-      const [prodSnap, catSnap, banSnap, revSnap, showroomSnap] = await Promise.all([
+      const [prodSnap, catSnap, banSnap, revSnap, showroomSnap, lookbookSnap] = await Promise.all([
         getDocs(query(collection(db, 'products'), where('pricePkr', '>=', 0), limit(60))),
         getDocs(query(collection(db, 'categories'), where('isActive', '==', true), limit(30))),
         getDocs(query(collection(db, 'banners'), where('isActive', '==', true), limit(20))),
         getDocs(query(collection(db, 'reviews'), where('isApproved', '==', true), limit(50))),
         getDoc(doc(db, 'settings', 'showroom')).catch(() => null),
+        getDoc(doc(db, 'lookbook', 'main')).catch(() => null),
       ]);
 
       if (!prodSnap.empty) {
@@ -341,6 +366,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       if (showroomSnap && showroomSnap.exists()) {
         setShowroomInfo({ ...DEFAULT_SHOWROOM_INFO, ...(showroomSnap.data() as ShowroomInfo) });
+      }
+
+      if (lookbookSnap && lookbookSnap.exists()) {
+        setLookbookConfig({ ...DEFAULT_LOOKBOOK_CONFIG, ...(lookbookSnap.data() as LookbookConfig) });
       }
     } catch (error) {
       console.warn('Public catalog sync fell back to curated local showroom data:', error);
@@ -1213,6 +1242,44 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [isAdmin, notify],
   );
 
+  const upsertLookbookConfig = useCallback(
+    async (cfg: Omit<LookbookConfig, 'id' | 'updatedAt'>) => {
+      if (!isAdmin) throw new Error('Administrator access required.');
+      const path = 'lookbook/main';
+      const clampPct = (val: number, fallback: number) => {
+        const num = Number.isFinite(val) ? val : fallback;
+        return Math.round(Math.max(0, Math.min(100, num)) * 10) / 10;
+      };
+      try {
+        const payload: LookbookConfig = {
+          id: 'main',
+          heading: (cfg.heading.trim() || DEFAULT_LOOKBOOK_CONFIG.heading).slice(0, 120),
+          subtitle: cfg.subtitle.trim().slice(0, 200),
+          imageUrl: (cfg.imageUrl.trim() || IMG_HERO).slice(0, 500),
+          pin1Label: cfg.pin1Label.trim().slice(0, 60),
+          pin1ProductId: cfg.pin1ProductId.trim().slice(0, 128),
+          pin1X: clampPct(cfg.pin1X, DEFAULT_LOOKBOOK_CONFIG.pin1X),
+          pin1Y: clampPct(cfg.pin1Y, DEFAULT_LOOKBOOK_CONFIG.pin1Y),
+          pin2Label: cfg.pin2Label.trim().slice(0, 60),
+          pin2ProductId: cfg.pin2ProductId.trim().slice(0, 128),
+          pin2X: clampPct(cfg.pin2X, DEFAULT_LOOKBOOK_CONFIG.pin2X),
+          pin2Y: clampPct(cfg.pin2Y, DEFAULT_LOOKBOOK_CONFIG.pin2Y),
+          pin3Label: cfg.pin3Label.trim().slice(0, 60),
+          pin3ProductId: cfg.pin3ProductId.trim().slice(0, 128),
+          pin3X: clampPct(cfg.pin3X, DEFAULT_LOOKBOOK_CONFIG.pin3X),
+          pin3Y: clampPct(cfg.pin3Y, DEFAULT_LOOKBOOK_CONFIG.pin3Y),
+          updatedAt: serverTimestamp(),
+        };
+        await setDoc(doc(db, 'lookbook', 'main'), payload);
+        setLookbookConfig(payload);
+        notify('Room Lookbook updated.', 'success');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      }
+    },
+    [isAdmin, notify],
+  );
+
   const value: StoreContextValue = {
     page,
     navigate,
@@ -1284,6 +1351,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateInquiryStatus,
     showroomInfo,
     upsertShowroomInfo,
+    lookbookConfig,
+    upsertLookbookConfig,
     toasts,
     notify,
     dismissToast,

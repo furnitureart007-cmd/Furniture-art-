@@ -275,6 +275,37 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "address", "mapsQuery", "phone", "email", "hours", "caption", "updatedAt"]
+    },
+    "LookbookConfig": {
+      "title": "LookbookConfig",
+      "description": "Interactive Shop-the-Room lookbook image, heading, and up to 3 clickable furniture pins managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "heading": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "pin1Label": { "type": "string", "maxLength": 60 },
+        "pin1ProductId": { "type": "string", "maxLength": 128 },
+        "pin1X": { "type": "number" },
+        "pin1Y": { "type": "number" },
+        "pin2Label": { "type": "string", "maxLength": 60 },
+        "pin2ProductId": { "type": "string", "maxLength": 128 },
+        "pin2X": { "type": "number" },
+        "pin2Y": { "type": "number" },
+        "pin3Label": { "type": "string", "maxLength": 60 },
+        "pin3ProductId": { "type": "string", "maxLength": 128 },
+        "pin3X": { "type": "number" },
+        "pin3Y": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "heading", "subtitle", "imageUrl",
+        "pin1Label", "pin1ProductId", "pin1X", "pin1Y",
+        "pin2Label", "pin2ProductId", "pin2X", "pin2Y",
+        "pin3Label", "pin3ProductId", "pin3X", "pin3Y",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -329,6 +360,10 @@
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/ShowroomInfo" },
       "description": "Showroom contact and location settings."
+    },
+    "/lookbook/{docId}": {
+      "schema": { "$ref": "#/entities/LookbookConfig" },
+      "description": "Interactive Shop-the-Room lookbook settings."
     }
   }
 }

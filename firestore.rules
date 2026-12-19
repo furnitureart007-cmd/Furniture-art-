@@ -256,6 +256,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLookbookConfig(data) {
+      return data.keys().hasAll([
+          'id', 'heading', 'subtitle', 'imageUrl',
+          'pin1Label', 'pin1ProductId', 'pin1X', 'pin1Y',
+          'pin2Label', 'pin2ProductId', 'pin2X', 'pin2Y',
+          'pin3Label', 'pin3ProductId', 'pin3X', 'pin3Y',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'heading', 'subtitle', 'imageUrl',
+          'pin1Label', 'pin1ProductId', 'pin1X', 'pin1Y',
+          'pin2Label', 'pin2ProductId', 'pin2X', 'pin2Y',
+          'pin3Label', 'pin3ProductId', 'pin3X', 'pin3Y',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.heading is string && data.heading.size() >= 2 && data.heading.size() <= 120
+        && data.subtitle is string && data.subtitle.size() <= 200
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.pin1Label is string && data.pin1Label.size() <= 60
+        && data.pin1ProductId is string && data.pin1ProductId.size() <= 128
+        && data.pin1X is number && data.pin1X >= 0 && data.pin1X <= 100
+        && data.pin1Y is number && data.pin1Y >= 0 && data.pin1Y <= 100
+        && data.pin2Label is string && data.pin2Label.size() <= 60
+        && data.pin2ProductId is string && data.pin2ProductId.size() <= 128
+        && data.pin2X is number && data.pin2X >= 0 && data.pin2X <= 100
+        && data.pin2Y is number && data.pin2Y >= 0 && data.pin2Y <= 100
+        && data.pin3Label is string && data.pin3Label.size() <= 60
+        && data.pin3ProductId is string && data.pin3ProductId.size() <= 128
+        && data.pin3X is number && data.pin3X >= 0 && data.pin3X <= 100
+        && data.pin3Y is number && data.pin3Y >= 0 && data.pin3Y <= 100
+        && data.updatedAt is timestamp;
+    }
+
     // 1. Products (Public Catalog, Admin Write)
     match /products/{productId} {
       allow get: if isValidId(productId);
@@ -461,6 +495,24 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'address', 'mapsQuery', 'phone', 'email', 'hours', 'caption', 'bankTitle', 'bankName', 'bankAccount', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // 12. Interactive Room Lookbook Config (Public Get, Admin Write)
+    match /lookbook/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(docId) && isValidLookbookConfig(incoming()) && incoming().id == docId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidLookbookConfig(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heading', 'subtitle', 'imageUrl',
+          'pin1Label', 'pin1ProductId', 'pin1X', 'pin1Y',
+          'pin2Label', 'pin2ProductId', 'pin2X', 'pin2Y',
+          'pin3Label', 'pin3ProductId', 'pin3X', 'pin3Y',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
     }
   }
 }

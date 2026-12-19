@@ -33,44 +33,16 @@
 }
 
 .depth-layer-sm {
-  transform: translateZ(18px);
+  transform: none;
 }
 
 .depth-layer-md {
-  transform: translateZ(32px);
-}
-
-@keyframes goldSheen {
-  0% {
-    transform: translateX(-120%) skewX(-20deg);
-  }
-  100% {
-    transform: translateX(220%) skewX(-20deg);
-  }
+  transform: none;
 }
 
 .sheen-hover {
   position: relative;
   overflow: hidden;
-}
-
-.sheen-hover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 248, 232, 0.24) 50%,
-    transparent 100%
-  );
-  transform: translateX(-120%) skewX(-20deg);
-  pointer-events: none;
-}
-
-.sheen-hover:hover::after {
-  animation: goldSheen 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes marqueeScroll {

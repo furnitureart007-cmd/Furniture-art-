@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Box,
   Heart,
   MessageCircle,
   Minus,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
-import { Tilt3DCard } from '../components/Tilt3DCard';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppUrl, formatFirestoreDate, formatPkr, getEffectivePricePkr } from '../lib/format';
 
@@ -39,7 +37,6 @@ export function ProductDetailPage() {
   );
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [galleryMode, setGalleryMode] = useState<'3d' | 'zoom'>('3d');
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [selectedColor, setSelectedColor] = useState('');
@@ -111,87 +108,33 @@ export function ProductDetailPage() {
 
         {/* Contiguous Purchase Module */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Sticky Gallery with 3D Showcase & Zoom Modes */}
+          {/* Left Sticky Gallery with Smooth Zoom */}
           <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between gap-3">
-              <div className="inline-flex items-center bg-[#EFE8DD] border border-[#DFD5C5] p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGalleryMode('3d');
-                    setZoomActive(false);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    galleryMode === '3d'
-                      ? 'bg-[#3A2618] text-[#FAF7F2]'
-                      : 'text-[#5C5349] hover:text-[#141210]'
-                  }`}
-                >
-                  <Box className="w-3.5 h-3.5" />
-                  <span>3D Tilt View</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGalleryMode('zoom')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    galleryMode === 'zoom'
-                      ? 'bg-[#3A2618] text-[#FAF7F2]'
-                      : 'text-[#5C5349] hover:text-[#141210]'
-                  }`}
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                  <span>Inspect Zoom</span>
-                </button>
-              </div>
-              <p className="text-[11px] text-[#6E6459]">
-                {galleryMode === '3d'
-                  ? 'Move cursor over furniture to tilt in 3D'
-                  : 'Click image to toggle detail zoom'}
-              </p>
-            </div>
-
-            {galleryMode === '3d' ? (
-              <Tilt3DCard maxTilt={9} glareOpacity={0.28} liftPx={4}>
-                <div className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden shadow-[0_24px_55px_rgba(36,23,14,0.14)] sheen-hover">
-                  <ResilientImage
-                    src={product.images[activeImageIdx] || product.images[0]}
-                    alt={`${product.name} 3D view ${activeImageIdx + 1}`}
-                    eager
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-[#141210]/80 backdrop-blur-sm border border-[#D4B475]/50 text-[11px] font-medium text-[#FAF7F2] inline-flex items-center gap-1.5 pointer-events-none">
-                    <Box className="w-3.5 h-3.5 text-[#D4B475]" />
-                    <span>Interactive 3D Studio Light</span>
-                  </span>
-                </div>
-              </Tilt3DCard>
-            ) : (
+            <div
+              onMouseMove={handleMouseMove}
+              onMouseLeave={() => setZoomActive(false)}
+              onClick={() => setZoomActive((z) => !z)}
+              className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden cursor-zoom-in shadow-[0_12px_36px_rgba(36,23,14,0.06)]"
+            >
               <div
-                onMouseMove={handleMouseMove}
-                onMouseLeave={() => setZoomActive(false)}
-                onClick={() => setZoomActive((z) => !z)}
-                className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden cursor-zoom-in"
+                className="w-full h-full transition-transform duration-300 ease-out"
+                style={{
+                  transform: zoomActive ? 'scale(1.85)' : 'scale(1)',
+                  transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                }}
               >
-                <div
-                  className="w-full h-full transition-transform duration-200"
-                  style={{
-                    transform: zoomActive ? 'scale(1.85)' : 'scale(1)',
-                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-                  }}
-                >
-                  <ResilientImage
-                    src={product.images[activeImageIdx] || product.images[0]}
-                    alt={`${product.name} view ${activeImageIdx + 1}`}
-                    eager
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-white/90 border border-[#E5DDD0] text-[11px] font-medium text-[#3A2618] inline-flex items-center gap-1.5 pointer-events-none">
-                  <ZoomIn className="w-3.5 h-3.5" />
-                  <span>{zoomActive ? 'Click to reset zoom' : 'Click to zoom'}</span>
-                </span>
+                <ResilientImage
+                  src={product.images[activeImageIdx] || product.images[0]}
+                  alt={`${product.name} view ${activeImageIdx + 1}`}
+                  eager
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
+              <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-white/95 backdrop-blur-sm border border-[#E5DDD0] text-[11px] font-medium text-[#3A2618] inline-flex items-center gap-1.5 pointer-events-none">
+                <ZoomIn className="w-3.5 h-3.5" />
+                <span>{zoomActive ? 'Click to reset zoom' : 'Click to zoom'}</span>
+              </span>
+            </div>
 
             {product.images.length > 1 && (
               <div className="grid grid-cols-4 gap-3">

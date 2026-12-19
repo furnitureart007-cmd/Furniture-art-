@@ -169,6 +169,26 @@ export interface ShowroomInfo {
   updatedAt?: unknown;
 }
 
+export interface LookbookConfig {
+  id: string;
+  heading: string;
+  subtitle: string;
+  imageUrl: string;
+  pin1Label: string;
+  pin1ProductId: string;
+  pin1X: number;
+  pin1Y: number;
+  pin2Label: string;
+  pin2ProductId: string;
+  pin2X: number;
+  pin2Y: number;
+  pin3Label: string;
+  pin3ProductId: string;
+  pin3X: number;
+  pin3Y: number;
+  updatedAt?: unknown;
+}
+
 export interface CartItem {
   productId: string;
   product: Product;

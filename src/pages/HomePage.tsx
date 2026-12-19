@@ -63,7 +63,7 @@ export function HomePage() {
   const trustHighlights = [
     'Solid Seasoned Walnut & Sheesham',
     '5-Year Structural Joinery Warranty',
-    'Jhang Flagship Atelier & Showroom',
+    'Jhang Furniture Art',
     'Nationwide White-Glove Delivery',
     'Cash on Delivery & Direct Bank Transfer',
     'Custom Room Sizing & Upholstery',
