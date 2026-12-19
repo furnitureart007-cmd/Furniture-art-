@@ -1,10 +1,15 @@
 import { MessageCircle } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { buildWhatsAppUrl } from '../lib/format';
 
 export function FloatingWhatsApp() {
+  const { showroomInfo } = useStore();
   return (
     <a
-      href={buildWhatsAppUrl('Assalam-o-Alaikum Furniture Art, I would like assistance with furniture selection.')}
+      href={buildWhatsAppUrl(
+        'Assalam-o-Alaikum Furniture Art, I would like assistance with furniture selection.',
+        showroomInfo.phone,
+      )}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with Furniture Art on WhatsApp"

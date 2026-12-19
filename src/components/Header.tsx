@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import {
   Heart,
   Menu,
@@ -32,6 +33,8 @@ export function Header() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   const wishlistCount = userProfile?.wishlist?.length || 0;
 
@@ -211,6 +214,11 @@ export function Header() {
           </div>
         </div>
       )}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX }}
+        className="h-[2px] origin-left bg-gradient-to-r from-[#3A2618] via-[#B68D40] to-[#D4B475]"
+      />
     </header>
   );
 }

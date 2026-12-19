@@ -162,7 +162,10 @@ export function Footer() {
               </a>
               <span aria-hidden="true">·</span>
               <a
-                href={buildWhatsAppUrl('Assalam-o-Alaikum, I would like to consult with Furniture Art.')}
+                href={buildWhatsAppUrl(
+                  'Assalam-o-Alaikum, I would like to consult with Furniture Art.',
+                  showroomInfo.phone,
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-[#D4B475] transition-colors"

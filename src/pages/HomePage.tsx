@@ -1,7 +1,11 @@
 import { useState } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { ArrowRight, Award, Compass, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { InteractiveShowroom } from '../components/InteractiveShowroom';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
+import { ScrollReveal } from '../components/ScrollReveal';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 import { useStore } from '../context/StoreContext';
 import {
   COLLECTIONS_META,
@@ -28,6 +32,26 @@ export function HomePage() {
 
   const [newsletterEmail, setNewsletterEmail] = useState(user?.email || '');
   const [subscribing, setSubscribing] = useState(false);
+  const prefersReduced = useReducedMotion();
+
+  const heroXRaw = useMotionValue(0);
+  const heroYRaw = useMotionValue(0);
+  const heroX = useSpring(heroXRaw, { stiffness: 120, damping: 24 });
+  const heroY = useSpring(heroYRaw, { stiffness: 120, damping: 24 });
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    heroXRaw.set(px * -18);
+    heroYRaw.set(py * -14);
+  };
+
+  const handleHeroMouseLeave = () => {
+    heroXRaw.set(0);
+    heroYRaw.set(0);
+  };
 
   const heroBanner = banners.find((b) => b.placement === 'hero' && b.isActive);
   const offerBanner = banners.find((b) => b.placement === 'offer' && b.isActive);
@@ -35,6 +59,15 @@ export function HomePage() {
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 3);
   const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 3);
   const featuredCategories = categories.slice(0, 6);
+
+  const trustHighlights = [
+    'Solid Seasoned Walnut & Sheesham',
+    '5-Year Structural Joinery Warranty',
+    'Jhang Flagship Atelier & Showroom',
+    'Nationwide White-Glove Delivery',
+    'Cash on Delivery & Direct Bank Transfer',
+    'Custom Room Sizing & Upholstery',
+  ];
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,20 +92,34 @@ export function HomePage() {
 
   return (
     <div className="bg-[#FAF7F2]">
-      {/* 1. Luxury Hero Banner */}
-      <section className="relative min-h-[78vh] flex items-end lg:items-center overflow-hidden bg-[#141210]">
-        <ResilientImage
-          src={heroBanner?.imageUrl || IMG_HERO}
-          alt="Furniture Art Luxury Pakistani Living Room"
-          eager
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+      {/* 1. Luxury Hero Banner with Subtle 3D Mouse Parallax */}
+      <section
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+        className="relative min-h-[78vh] flex items-end lg:items-center overflow-hidden bg-[#141210]"
+      >
+        <motion.div
+          style={prefersReduced ? undefined : { x: heroX, y: heroY, scale: 1.06 }}
+          className="absolute inset-0 w-full h-full will-change-transform"
+        >
+          <ResilientImage
+            src={heroBanner?.imageUrl || IMG_HERO}
+            alt="Furniture Art Luxury Pakistani Living Room"
+            eager
+            className="w-full h-full object-cover"
+          />
+        </motion.div>
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#141210]/85 via-[#141210]/55 to-[#141210]/20"
+          className="absolute inset-0 bg-gradient-to-r from-[#141210]/88 via-[#141210]/55 to-[#141210]/20"
           aria-hidden="true"
         />
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
-          <div className="max-w-2xl space-y-6">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-2xl space-y-6"
+          >
             <p className="text-xs uppercase tracking-[0.26em] text-[#D4B475] font-medium">
               Where Comfort Meets Art · Jhang & Nationwide
             </p>
@@ -90,10 +137,10 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate('shop', { category: 'All', collection: 'All' })}
-                className="px-7 py-3.5 bg-[#FAF7F2] text-[#141210] text-sm font-semibold hover:bg-[#D4B475] transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="group px-7 py-3.5 bg-[#FAF7F2] text-[#141210] text-sm font-semibold hover:bg-[#D4B475] transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>{heroBanner?.ctaLabel || 'Shop Now'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 type="button"
@@ -103,58 +150,78 @@ export function HomePage() {
                 Explore Collection
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
+      {/* Luxury Showroom Ticker */}
+      <div className="bg-[#1E1A17] border-b border-[#2E2722] text-[#E6DFD3] py-3.5 overflow-hidden select-none">
+        <div className="animate-marquee">
+          {[...trustHighlights, ...trustHighlights].map((item, idx) => (
+            <span
+              key={`${item}-${idx}`}
+              className="inline-flex items-center gap-6 px-6 text-xs uppercase tracking-[0.18em] whitespace-nowrap"
+            >
+              <span>{item}</span>
+              <span className="text-[#D4B475]" aria-hidden="true">✦</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* 2. Featured Categories */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E5DDD0]">
-          <div className="space-y-1.5">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#B68D40] font-medium">
-              Curated Rooms & Silhouettes
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#141210]">
-              Featured Categories
-            </h2>
+        <ScrollReveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E5DDD0]">
+            <div className="space-y-1.5">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#B68D40] font-medium">
+                Curated Rooms & Silhouettes
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl text-[#141210]">
+                Featured Categories
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('categories')}
+              className="text-sm font-medium text-[#3A2618] hover:text-[#B68D40] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+            >
+              <span>View All 14 Categories</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('categories')}
-            className="text-sm font-medium text-[#3A2618] hover:text-[#B68D40] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-          >
-            <span>View All 14 Categories</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-8">
-          {featuredCategories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => navigate('shop', { category: cat.name })}
-              className="group relative aspect-[4/3] overflow-hidden bg-[#EFE8DD] text-left cursor-pointer border border-[#E6DFD3]"
-            >
-              <ResilientImage
-                src={cat.imageUrl}
-                alt={cat.name}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-t from-[#141210]/85 via-[#141210]/25 to-transparent"
-                aria-hidden="true"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-4">
-                <div>
-                  <h3 className="font-display text-2xl text-[#FAF7F2] font-semibold">
-                    {cat.name}
-                  </h3>
-                  <p className="text-xs text-[#E5DDD0] line-clamp-1 mt-1">{cat.description}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#D4B475] shrink-0 transition-transform group-hover:translate-x-1" />
-              </div>
-            </button>
+          {featuredCategories.map((cat, idx) => (
+            <ScrollReveal key={cat.id} delay={(idx % 3) * 0.06}>
+              <Tilt3DCard maxTilt={7} glareOpacity={0.22} liftPx={6} className="group">
+                <button
+                  type="button"
+                  onClick={() => navigate('shop', { category: cat.name })}
+                  className="relative w-full aspect-[4/3] overflow-hidden bg-[#EFE8DD] text-left cursor-pointer border border-[#E6DFD3] group-hover:border-[#C5A059]/70 shadow-[0_2px_10px_rgba(20,18,16,0.03)] group-hover:shadow-[0_22px_45px_rgba(36,23,14,0.16)] transition-all duration-300 sheen-hover block"
+                >
+                  <ResilientImage
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#141210]/85 via-[#141210]/25 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between gap-4">
+                    <div>
+                      <h3 className="font-display text-2xl text-[#FAF7F2] font-semibold">
+                        {cat.name}
+                      </h3>
+                      <p className="text-xs text-[#E5DDD0] line-clamp-1 mt-1">{cat.description}</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#D4B475] shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" />
+                  </div>
+                </button>
+              </Tilt3DCard>
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -182,37 +249,46 @@ export function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pt-8">
-            {bestSellers.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {bestSellers.map((p, idx) => (
+              <ScrollReveal key={p.id} delay={idx * 0.08}>
+                <ProductCard product={p} />
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
+      {/* Interactive Room Hotspots */}
+      <InteractiveShowroom />
+
       {/* 4. New Arrivals */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E5DDD0]">
-          <div className="space-y-1.5">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#B68D40] font-medium">
-              Fresh From Our Jhang Atelier
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#141210]">
-              New Arrivals
-            </h2>
+        <ScrollReveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E5DDD0]">
+            <div className="space-y-1.5">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#B68D40] font-medium">
+                Fresh From Our Jhang Atelier
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl text-[#141210]">
+                New Arrivals
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('shop')}
+              className="text-sm font-medium text-[#3A2618] hover:text-[#B68D40] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+            >
+              <span>Shop New Releases</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('shop')}
-            className="text-sm font-medium text-[#3A2618] hover:text-[#B68D40] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-          >
-            <span>Shop New Releases</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pt-8">
-          {newArrivals.map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {newArrivals.map((p, idx) => (
+            <ScrollReveal key={p.id} delay={idx * 0.08}>
+              <ProductCard product={p} />
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -271,25 +347,30 @@ export function HomePage() {
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-7">
-              {COLLECTIONS_META.map((col) => (
-                <button
-                  key={col.name}
-                  type="button"
-                  onClick={() => navigate('shop', { collection: col.name, category: 'All' })}
-                  className="group text-left bg-[#1C1815] border border-[#2F2924] overflow-hidden hover:border-[#B68D40] transition-colors cursor-pointer"
-                >
-                  <div className="aspect-[4/3] overflow-hidden">
-                    <ResilientImage
-                      src={col.imageUrl}
-                      alt={col.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="p-5 space-y-1.5">
-                    <h3 className="font-display text-xl text-[#FAF7F2]">{col.name}</h3>
-                    <p className="text-xs text-[#B8AFA4] line-clamp-2">{col.tagline}</p>
-                  </div>
-                </button>
+              {COLLECTIONS_META.map((col, idx) => (
+                <ScrollReveal key={col.name} delay={idx * 0.06}>
+                  <Tilt3DCard maxTilt={8} glareOpacity={0.18} liftPx={6} className="group">
+                    <button
+                      type="button"
+                      onClick={() => navigate('shop', { collection: col.name, category: 'All' })}
+                      className="w-full h-full text-left bg-[#1C1815] border border-[#2F2924] overflow-hidden group-hover:border-[#D4B475]/80 transition-colors cursor-pointer"
+                    >
+                      <div className="aspect-[4/3] overflow-hidden sheen-hover">
+                        <ResilientImage
+                          src={col.imageUrl}
+                          alt={col.name}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                      </div>
+                      <div className="p-5 space-y-1.5">
+                        <h3 className="font-display text-xl text-[#FAF7F2] group-hover:text-[#D4B475] transition-colors">
+                          {col.name}
+                        </h3>
+                        <p className="text-xs text-[#B8AFA4] line-clamp-2">{col.tagline}</p>
+                      </div>
+                    </button>
+                  </Tilt3DCard>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -427,24 +508,27 @@ export function HomePage() {
               { img: IMG_DINING, label: 'Clifton Dining Room', slug: 'clifton-travertine-dining-set' },
               { img: IMG_CHAIR, label: 'Noor Bouclé Chair', slug: 'noor-sculpted-lounge-chair' },
               { img: IMG_WORKSHOP, label: 'Jhang Joinery Bench', slug: 'atelier-bespoke-commission' },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => navigate('product', { productSlug: item.slug })}
-                className="group relative aspect-square overflow-hidden bg-[#E5DDD0] cursor-pointer"
-              >
-                <ResilientImage
-                  src={item.img}
-                  alt={item.label}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-[#141210]/0 group-hover:bg-[#141210]/45 transition-colors flex items-end p-3">
-                  <span className="text-[11px] font-medium text-[#FAF7F2] opacity-0 group-hover:opacity-100 transition-opacity">
-                    {item.label}
-                  </span>
-                </div>
-              </button>
+            ].map((item, idx) => (
+              <ScrollReveal key={item.label} delay={(idx % 6) * 0.04}>
+                <Tilt3DCard maxTilt={9} glareOpacity={0.22} liftPx={5} className="group">
+                  <button
+                    type="button"
+                    onClick={() => navigate('product', { productSlug: item.slug })}
+                    className="relative w-full aspect-square overflow-hidden bg-[#E5DDD0] border border-[#D8CEC0] group-hover:border-[#B68D40] cursor-pointer block sheen-hover"
+                  >
+                    <ResilientImage
+                      src={item.img}
+                      alt={item.label}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-[#141210]/0 group-hover:bg-[#141210]/45 transition-colors flex items-end p-3">
+                      <span className="text-[11px] font-medium text-[#FAF7F2] opacity-0 group-hover:opacity-100 transition-opacity">
+                        {item.label}
+                      </span>
+                    </div>
+                  </button>
+                </Tilt3DCard>
+              </ScrollReveal>
             ))}
           </div>
 

@@ -44,6 +44,16 @@ export function formatFirestoreDate(val: unknown): string {
 
 export const WHATSAPP_NUMBER = '923008459210';
 
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+export function normalizeWhatsAppNumber(raw?: string): string {
+  if (!raw) return WHATSAPP_NUMBER;
+  const digits = raw.replace(/\D+/g, '');
+  if (!digits) return WHATSAPP_NUMBER;
+  if (digits.startsWith('00')) return digits.slice(2);
+  if (digits.startsWith('0') && digits.length >= 10) return `92${digits.slice(1)}`;
+  return digits;
+}
+
+export function buildWhatsAppUrl(message: string, phone?: string): string {
+  const num = normalizeWhatsAppNumber(phone);
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }

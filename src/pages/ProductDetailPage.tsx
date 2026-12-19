@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  Box,
   Heart,
   MessageCircle,
   Minus,
   Plus,
+  Ruler,
   ShieldCheck,
   Truck,
   ZoomIn,
 } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
+import { Tilt3DCard } from '../components/Tilt3DCard';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppUrl, formatFirestoreDate, formatPkr, getEffectivePricePkr } from '../lib/format';
 
@@ -25,6 +28,7 @@ export function ProductDetailPage() {
     reviews,
     submitReview,
     user,
+    showroomInfo,
     loginWithGoogle,
     notify,
   } = useStore();
@@ -35,6 +39,7 @@ export function ProductDetailPage() {
   );
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [galleryMode, setGalleryMode] = useState<'3d' | 'zoom'>('3d');
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [selectedColor, setSelectedColor] = useState('');
@@ -106,33 +111,87 @@ export function ProductDetailPage() {
 
         {/* Contiguous Purchase Module */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Sticky Gallery with Zoom */}
+          {/* Left Sticky Gallery with 3D Showcase & Zoom Modes */}
           <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-24">
-            <div
-              onMouseMove={handleMouseMove}
-              onMouseLeave={() => setZoomActive(false)}
-              onClick={() => setZoomActive((z) => !z)}
-              className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden cursor-zoom-in"
-            >
-              <div
-                className="w-full h-full transition-transform duration-200"
-                style={{
-                  transform: zoomActive ? 'scale(1.85)' : 'scale(1)',
-                  transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-                }}
-              >
-                <ResilientImage
-                  src={product.images[activeImageIdx] || product.images[0]}
-                  alt={`${product.name} view ${activeImageIdx + 1}`}
-                  eager
-                  className="w-full h-full object-cover"
-                />
+            <div className="flex items-center justify-between gap-3">
+              <div className="inline-flex items-center bg-[#EFE8DD] border border-[#DFD5C5] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGalleryMode('3d');
+                    setZoomActive(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    galleryMode === '3d'
+                      ? 'bg-[#3A2618] text-[#FAF7F2]'
+                      : 'text-[#5C5349] hover:text-[#141210]'
+                  }`}
+                >
+                  <Box className="w-3.5 h-3.5" />
+                  <span>3D Tilt View</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGalleryMode('zoom')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    galleryMode === 'zoom'
+                      ? 'bg-[#3A2618] text-[#FAF7F2]'
+                      : 'text-[#5C5349] hover:text-[#141210]'
+                  }`}
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                  <span>Inspect Zoom</span>
+                </button>
               </div>
-              <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-white/90 border border-[#E5DDD0] text-[11px] font-medium text-[#3A2618] inline-flex items-center gap-1.5 pointer-events-none">
-                <ZoomIn className="w-3.5 h-3.5" />
-                <span>{zoomActive ? 'Click to reset zoom' : 'Click to zoom'}</span>
-              </span>
+              <p className="text-[11px] text-[#6E6459]">
+                {galleryMode === '3d'
+                  ? 'Move cursor over furniture to tilt in 3D'
+                  : 'Click image to toggle detail zoom'}
+              </p>
             </div>
+
+            {galleryMode === '3d' ? (
+              <Tilt3DCard maxTilt={9} glareOpacity={0.28} liftPx={4}>
+                <div className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden shadow-[0_24px_55px_rgba(36,23,14,0.14)] sheen-hover">
+                  <ResilientImage
+                    src={product.images[activeImageIdx] || product.images[0]}
+                    alt={`${product.name} 3D view ${activeImageIdx + 1}`}
+                    eager
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-[#141210]/80 backdrop-blur-sm border border-[#D4B475]/50 text-[11px] font-medium text-[#FAF7F2] inline-flex items-center gap-1.5 pointer-events-none">
+                    <Box className="w-3.5 h-3.5 text-[#D4B475]" />
+                    <span>Interactive 3D Studio Light</span>
+                  </span>
+                </div>
+              </Tilt3DCard>
+            ) : (
+              <div
+                onMouseMove={handleMouseMove}
+                onMouseLeave={() => setZoomActive(false)}
+                onClick={() => setZoomActive((z) => !z)}
+                className="relative aspect-[4/3] bg-[#EFE8DD] border border-[#E6DFD3] overflow-hidden cursor-zoom-in"
+              >
+                <div
+                  className="w-full h-full transition-transform duration-200"
+                  style={{
+                    transform: zoomActive ? 'scale(1.85)' : 'scale(1)',
+                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                  }}
+                >
+                  <ResilientImage
+                    src={product.images[activeImageIdx] || product.images[0]}
+                    alt={`${product.name} view ${activeImageIdx + 1}`}
+                    eager
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="absolute bottom-3 right-3 px-3 py-1.5 bg-white/90 border border-[#E5DDD0] text-[11px] font-medium text-[#3A2618] inline-flex items-center gap-1.5 pointer-events-none">
+                  <ZoomIn className="w-3.5 h-3.5" />
+                  <span>{zoomActive ? 'Click to reset zoom' : 'Click to zoom'}</span>
+                </span>
+              </div>
+            )}
 
             {product.images.length > 1 && (
               <div className="grid grid-cols-4 gap-3">
@@ -279,6 +338,7 @@ export function ProductDetailPage() {
               <a
                 href={buildWhatsAppUrl(
                   `Assalam-o-Alaikum Furniture Art, I would like to inquire about "${product.name}" (${selectedColor}, ${selectedFinish}, ${formatPkr(effectivePrice)}).`,
+                  showroomInfo.phone,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -298,6 +358,12 @@ export function ProductDetailPage() {
               <div className="flex justify-between gap-4">
                 <span className="font-semibold text-[#3A2618]">Dimensions</span>
                 <span className="text-right font-mono">{product.dimensions}</span>
+              </div>
+              <div className="p-3 bg-[#FAF7F2] border border-[#E5DDD0] flex items-start gap-2.5 text-[#3A2618]">
+                <Ruler className="w-4 h-4 text-[#B68D40] shrink-0 mt-0.5" />
+                <span>
+                  Custom sizes and room layouts are available on request from our Jhang workshop — share your room measurements via WhatsApp before ordering.
+                </span>
               </div>
               <div className="flex items-start gap-2 pt-2 text-[#3A2618]">
                 <Truck className="w-4 h-4 text-[#B68D40] shrink-0 mt-0.5" />

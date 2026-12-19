@@ -155,7 +155,10 @@ export function ContactPage() {
 
               <div className="pt-2 flex flex-wrap gap-3">
                 <a
-                  href={buildWhatsAppUrl('Assalam-o-Alaikum, I would like to visit the Furniture Art showroom.')}
+                  href={buildWhatsAppUrl(
+                    'Assalam-o-Alaikum, I would like to visit the Furniture Art showroom.',
+                    showroomInfo.phone,
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-5 py-2.5 bg-[#1E3F2B] text-[#FAF7F2] text-xs font-semibold inline-flex items-center gap-2"

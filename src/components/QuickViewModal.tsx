@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowRight, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatPkr, getEffectivePricePkr } from '../lib/format';
 import { ResilientImage } from './ResilientImage';
+import { Tilt3DCard } from './Tilt3DCard';
 
 export function QuickViewModal() {
   const {
@@ -32,15 +34,21 @@ export function QuickViewModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-[#141210]/60 backdrop-blur-[2px]"
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 bg-[#141210]/65 backdrop-blur-[3px]"
         onClick={() => setQuickViewProduct(null)}
         aria-hidden="true"
       />
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label={quickViewProduct.name}
+        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 max-w-3xl w-full bg-[#FAF7F2] border border-[#E5DDD0] shadow-2xl grid grid-cols-1 md:grid-cols-2 overflow-hidden"
       >
         <button
@@ -52,12 +60,14 @@ export function QuickViewModal() {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="aspect-[4/3] md:aspect-auto md:h-full bg-[#EFE8DD]">
-          <ResilientImage
-            src={quickViewProduct.images[0]}
-            alt={quickViewProduct.name}
-            className="w-full h-full object-cover"
-          />
+        <div className="aspect-[4/3] md:aspect-auto md:h-full bg-[#EFE8DD] overflow-hidden">
+          <Tilt3DCard maxTilt={6} glareOpacity={0.2} liftPx={0}>
+            <ResilientImage
+              src={quickViewProduct.images[0]}
+              alt={quickViewProduct.name}
+              className="w-full h-full object-cover"
+            />
+          </Tilt3DCard>
         </div>
 
         <div className="p-6 sm:p-8 flex flex-col justify-between gap-5">
@@ -152,7 +162,7 @@ export function QuickViewModal() {
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
